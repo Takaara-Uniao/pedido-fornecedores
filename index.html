@@ -237,7 +237,7 @@
   <div class="rodape">
     <span id="dica"></span>
     A planilha troca sozinha para a semana seguinte (segunda, quarta e sexta) na sexta-feira.
-    &nbsp;·&nbsp;versão 31/12-F<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
+    &nbsp;·&nbsp;versão 31/12-G<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
   </div></div>
 </div>
 
@@ -468,7 +468,7 @@ function blocos(grupo){
     if (grupoCol(c)!==grupo) continue;
     const it=[];
     ORD.forEach(r=>{ const o=num(dados["q"+r+"_"+c]), cf=recD["c"+r+"_"+c]; if(o>0||cf!==undefined) it.push({r,c,o,cf:cf===undefined?null:num(cf),nome:PRODS[r]}); });
-    if (it.length || (ehRec() && nomeCol(c))) out.push({c,nome:nomeCol(c)||("Coluna "+(c+1)),it});
+    if (it.length) out.push({c,nome:nomeCol(c)||("Coluna "+(c+1)),it});
   }
   for(let n=0;n<10;n++){   /* fornecedores que não estavam no pedido (criados pelo Recebimento) */
     const sv=recD["s"+n]; if (sv===undefined) continue;
