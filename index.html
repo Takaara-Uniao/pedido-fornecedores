@@ -82,6 +82,8 @@
   th{background:var(--green-600);color:#fff;font-weight:600;border-color:var(--green-700)}
   td.pn{text-align:left;font-weight:700;padding:0 4px;text-transform:uppercase;background:var(--surface-sunken);color:var(--text-strong)}
   tr.z td.pn{background:var(--surface-hover)}
+  td.cd{background:var(--surface-sunken);color:var(--text-strong);text-align:center;font-weight:600}
+  tr.z td.cd{background:var(--surface-hover)}
   td.cm,td.qt{background:var(--surface-sunken);font-weight:700;color:var(--text-strong)}
   td.in{background:#fff;padding:0}
   td.in input{width:100%;height:100%;border:0;background:transparent;text-align:center;font:10px "Urbanist",Arial,sans-serif;color:var(--text-strong);padding:0;outline:none;display:block}
@@ -121,17 +123,19 @@
     table.pf .s1{position:sticky;left:0;z-index:2}
     table.pf .s2{position:sticky;left:var(--l2,240px);z-index:2}
     table.pf .s3{position:sticky;left:var(--l3,320px);z-index:2}
-    table.pf tr.h1 th.s1,table.pf tr.h1 th.s2,table.pf tr.h1 th.s3{z-index:6}
+    table.pf .s4{position:sticky;left:var(--l4,380px);z-index:2}
+    table.pf .s5{position:sticky;left:var(--l5,440px);z-index:2}
+    table.pf tr.h1 th.s1,table.pf tr.h1 th.s2,table.pf tr.h1 th.s3,table.pf tr.h1 th.s4,table.pf tr.h1 th.s5{z-index:6}
     table.pf{border-collapse:separate;border-spacing:0}
     table.pf td,table.pf th{border-width:0 1px 1px 0;background-clip:padding-box}
     table.pf .stit{border-width:0}
     table.pf td.s1{border-left:1px solid var(--border-default)}
-    table.pf td.s1,table.pf td.s2,table.pf td.s3{box-shadow:inset -1px 0 0 var(--border-default)}
+    table.pf td.s1,table.pf td.s2,table.pf td.s3,table.pf td.s4,table.pf td.s5{box-shadow:inset -1px 0 0 var(--border-default)}
     table.pf td.cf{background:#DCEBFA}
     table.pf th.cf{background:#F2B134!important;color:#191C18!important}
     table.pf th.cf input{color:#191C18}
     table.pf tr.foco td.in{background:#E1F4E8}
-    table.pf tr.foco td.pn,table.pf tr.foco td.cm,table.pf tr.foco td.qt{background:#A9DDBC;color:#0A4F27}
+    table.pf tr.foco td.pn,table.pf tr.foco td.cd,table.pf tr.foco td.cm,table.pf tr.foco td.qt{background:#A9DDBC;color:#0A4F27}
     table.pf tr.foco td.in input:focus{background:#fff}
   }
   /* ---------- impressão ---------- */
@@ -206,7 +210,7 @@
   <div class="rodape">
     <span id="dica"></span>
     A planilha troca sozinha para a semana seguinte (segunda, quarta e sexta) na sexta-feira.
-    &nbsp;·&nbsp;versão 04/12-A<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
+    &nbsp;·&nbsp;versão 31/12-A<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
   </div></div>
 </div>
 
@@ -220,8 +224,8 @@ let ROLE = null;
 const DB_URL = "https://planilha-takaara-default-rtdb.firebaseio.com";
 /* ========================================================== */
 
-const HIDE = new Set([25]); /* CENOURA DIVERSA CX: oculta (mantém a posição dos dados já lançados) */
-const PRODS = ["AB. BRASIL","AB. CABOTIÃ","AB. ITÁLIA","AB. MORANGA","COUVE-FLOR ROXA EMBALADA","AB. PAULISTA VERDE","ACELGA","AIPIM / MANDIOCA","ALHO-PORÓ","BATATA DOCE ROXA","BERINJELA","BETERRABA A / ESP","BETERRABA AA","BETERRABA AAA","BETERRABA G","BETERRABA MÉDIA/DVS","BRÓCOLIS NINJA","CARÁ","CEBOLA CX 3","CEBOLA CX 4","MAXIXE","CEBOLA ROXA","CENOURA A","CENOURA AA","CENOURA AAA","CENOURA DIVERSA CX","CENOURA AA PARDA","CENOURA G","CENOURA TOCO","CHUCHU","COUVE-FLOR EMBALADA","GENGIBRE","INHAME","JILÓ","LIMÃO","MANDIOQUINHA","MANDIOCA PCT","PEP. CAIPIRA","PEP. CONSERVA / JAPONÊS","PIMENTA AMERICANA","PIMENTA ARDIDA","PIMENTA CAMBUCI","PIMENTÃO AMARELO","PIMENTÃO VERDE","PIMENTÃO VERMELHO","QUIABO","REPOLHO ROXO CX","REPOLHO VERDE CX","SALSÃO","TOM. CEREJA 180G BDJS","TOM. CEREJA KG","TOM. ITALIANO 1ª (AA)","TOM. ITALIANO 1ª 18KG","TOM. ITALIANO 2ª (A)","TOM. LONGA VIDA 1ª","TOM. MÉDIO","VAGEM"];
+const HIDE = new Set([25,15]); /* CENOURA DIVERSA CX: oculta (mantém a posição dos dados já lançados) */
+const PRODS = ["AB. BRASIL","AB. CABOTIÃ","AB. ITÁLIA","AB. MORANGA","AB. PAULISTA SECA","AB. PAULISTA VERDE","ACELGA","AIPIM / MANDIOCA","ALHO-PORÓ","BATATA DOCE ROXA","BERINJELA","BETERRABA A / ESP","BETERRABA AA","BETERRABA AAA","BETERRABA G","BETERRABA MÉDIA/DVS","BRÓCOLIS NINJA","CARÁ","CEBOLA CX 3","CEBOLA CX 4","MAXIXE","CEBOLA ROXA","CENOURA A","CENOURA AA","CENOURA AAA","CENOURA DIVERSA CX","CENOURA AA PARDA","CENOURA G","CENOURA TOCO","CHUCHU","COUVE-FLOR EMBALADA","GENGIBRE","INHAME","JILÓ","LIMÃO","MANDIOQUINHA","MANDIOCA PCT","PEP. CAIPIRA","PEP. CONSERVA / JAPONÊS","PIMENTA AMERICANA","PIMENTA ARDIDA","PIMENTA CAMBUCI","PIMENTÃO AMARELO","PIMENTÃO VERDE","PIMENTÃO VERMELHO","QUIABO","REPOLHO ROXO CX","REPOLHO VERDE CX","SALSÃO","TOM. CEREJA 180G BDJS","TOM. CEREJA KG","TOM. ITALIANO 1ª (AA)","TOM. ITALIANO 1ª 18KG","TOM. ITALIANO 2ª (A)","TOM. LONGA VIDA 1ª (AA)","TOM. MÉDIO","VAGEM","TOM. LONGA VIDA 1ª (A)"];
 const ORD = [...PRODS.keys()].filter(i=>!HIDE.has(i)).sort((a,b)=>PRODS[a].localeCompare(PRODS[b],"pt-BR",{numeric:true,sensitivity:"base"})); /* ordem alfabética na tela; os dados continuam presos ao número original do produto */
 const NC = 18;
 const NOMES_PADRAO = ["BONFIM","ED CARLOS","VALMIR","JORGE","PIERINI","RICARDO","LUPERCIO","BITA","WESLEY","LAGOA","GUAPIARA","ORINDIUVA","PIEDADE","MNS","JC","ALEX MUSSI","",""];
@@ -350,22 +354,22 @@ function desenharPedido(){
     });
     h+=`<tr><td class="tot">TOTAL</td><td class="tot" id="TQ"></td><td class="tot"></td><td class="tot" id="TV"></td></tr></table>`;
   } else {
-    h+='<table class="pf"><colgroup><col style="width:10.5%"><col style="width:3.2%"><col style="width:3%">'+'<col style="width:2.6%"><col style="width:2.1%">'.repeat(NC)+'</colgroup>';
-    h+=`<tr><td colspan="${3+NC*2}" class="stit">${br(dt)} &nbsp;—&nbsp; UNIÃO DISTRIBUIDORA | TAKAARA &nbsp;—&nbsp; PEDIDO DE COMPRAS POR FORNECEDOR</td></tr>`;
-    h+='<tr class="h1"><th rowspan="3" class="s1">PRODUTO</th><th rowspan="3" class="s2">CUSTO<br>MÉDIO (R$)</th><th rowspan="3" class="s3">QTD<br>TOTAL</th>';
+    h+='<table class="pf"><colgroup><col style="width:9%"><col style="width:2.2%"><col style="width:1.9%"><col style="width:3.2%"><col style="width:3%">'+'<col style="width:2.6%"><col style="width:2.1%">'.repeat(NC)+'</colgroup>';
+    h+=`<tr><td colspan="${5+NC*2}" class="stit">${br(dt)} &nbsp;—&nbsp; UNIÃO DISTRIBUIDORA | TAKAARA &nbsp;—&nbsp; PEDIDO DE COMPRAS POR FORNECEDOR</td></tr>`;
+    h+='<tr class="h1"><th rowspan="3" class="s1">PRODUTO</th><th rowspan="3" class="s2">CÓD.</th><th rowspan="3" class="s3">UN.<br>PRINC.</th><th rowspan="3" class="s4">CUSTO<br>MÉDIO (R$)</th><th rowspan="3" class="s5">QTD<br>TOTAL</th>';
     for(let c=0;c<NC;c++) h+=`<th class="nm" colspan="2"><input data-id="n${c}" placeholder="Coluna ${c+1}" autocomplete="off"></th>`;
     h+='</tr><tr class="h2">';
     for(let c=0;c<NC;c++) h+=`<th class="gr" colspan="2" id="gr${c}"><select data-id="g${c}" title="Para qual cartaz vão os pedidos desta coluna"><option value="pedra">Pedra</option><option value="fora">Fora</option></select></th>`;
     h+='</tr><tr class="h3">'+'<th>QTDE</th><th>PREÇO</th>'.repeat(NC)+'</tr>';
     ORD.forEach((r,k)=>{ const p=PRODS[r];
-      h+=`<tr class="${k%2?"":"z"}"><td class="pn s1">${esc(p)}</td><td class="cm s2" id="cm${r}"></td><td class="qt s3" id="qt${r}"></td>`;
+      h+=`<tr class="${k%2?"":"z"}"><td class="pn s1">${esc(p)}</td><td class="cd s2">${CODS[r]??""}</td><td class="cd s3">${esc(UNS[CODS[r]]||"")}</td><td class="cm s4" id="cm${r}"></td><td class="qt s5" id="qt${r}"></td>`;
       for(let c=0;c<NC;c++) h+=`<td class="in"><input inputmode="decimal" data-id="q${r}_${c}" autocomplete="off"></td><td class="in"><input inputmode="decimal" data-id="p${r}_${c}" autocomplete="off"></td>`;
       h+='</tr>';
     });
-    h+='<tr><td class="tot s1">TOTAL GERAL</td><td class="tot s2" id="TGV"></td><td class="tot s3" id="TGQ"></td>';
+    h+='<tr><td class="tot s1">TOTAL GERAL</td><td class="tot s2"></td><td class="tot s3"></td><td class="tot s4" id="TGV"></td><td class="tot s5" id="TGQ"></td>';
     for(let c=0;c<NC;c++) h+=`<td class="tot" id="Tq${c}"></td><td class="tot" id="Tv${c}"></td>`;
     h+='</tr>';
-    h+=`<tr><td colspan="${3+NC*2}" class="leg">LEGENDA: Em cada fornecedor, QTDE = quantidade e PREÇO = valor unitário. CUSTO MÉDIO = média ponderada de todos. TOTAL GERAL: no QTDE a soma das quantidades da coluna; no PREÇO o valor total da coluna (QTDE × PREÇO); no CUSTO MÉDIO o valor total geral.</td></tr>`;
+    h+=`<tr><td colspan="${5+NC*2}" class="leg">LEGENDA: Em cada fornecedor, QTDE = quantidade e PREÇO = valor unitário. CUSTO MÉDIO = média ponderada de todos. TOTAL GERAL: no QTDE a soma das quantidades da coluna; no PREÇO o valor total da coluna (QTDE × PREÇO); no CUSTO MÉDIO o valor total geral.</td></tr>`;
     h+='</table>';
   }
   $("#conteudo").innerHTML = h;
@@ -380,9 +384,9 @@ function desenharPedido(){
 function fixarPos(){
   const tb=document.querySelector("table.pf"); if(!tb||!tb.rows[1]||!tb.rows[1].classList.contains("h1")) return;
   const r=tb.rows, h1=r[1].offsetHeight, h2=r[2].offsetHeight;
-  const w1=r[1].cells[0].offsetWidth, w2=r[1].cells[1].offsetWidth;
+  const w1=r[1].cells[0].offsetWidth, w2=r[1].cells[1].offsetWidth, w3=r[1].cells[2].offsetWidth, w4=r[1].cells[3].offsetWidth;
   tb.style.setProperty("--t2",h1+"px"); tb.style.setProperty("--t3",(h1+h2)+"px");
-  tb.style.setProperty("--l2",w1+"px"); tb.style.setProperty("--l3",(w1+w2)+"px");
+  tb.style.setProperty("--l2",w1+"px"); tb.style.setProperty("--l3",(w1+w2)+"px"); tb.style.setProperty("--l4",(w1+w2+w3)+"px"); tb.style.setProperty("--l5",(w1+w2+w3+w4)+"px");
 }
 window.addEventListener("resize",fixarPos);
 function limparFoco(){ document.querySelectorAll("tr.foco").forEach(x=>x.classList.remove("foco")); document.querySelectorAll(".cf").forEach(x=>x.classList.remove("cf")); }
@@ -394,7 +398,7 @@ document.addEventListener("focusin",e=>{
     if (m && tb.rows[1] && tb.rows[1].classList.contains("h1")){
       const c=+m[1];
       tb.querySelectorAll('input[data-id$="_'+c+'"]').forEach(i=>i.parentElement.classList.add("cf"));
-      [tb.rows[1].cells[3+c], tb.rows[2].cells[c], tb.rows[3].cells[2*c], tb.rows[3].cells[2*c+1]].forEach(x=>x&&x.classList.add("cf"));
+      [tb.rows[1].cells[5+c], tb.rows[2].cells[c], tb.rows[3].cells[2*c], tb.rows[3].cells[2*c+1]].forEach(x=>x&&x.classList.add("cf"));
     }
   }
 });
@@ -497,7 +501,8 @@ function xlsxZip(files){
   const end=new Uint8Array([0x50,0x4B,5,6,...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)]);
   return new Blob([...parts,...cen,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
-const CODS = [1, 4, 7, 5, 6, 2, 79, 22, 150, 9, 11, 57, 10, 56, 121, 865, 146, 12, 110, 37, 24, 34, 179, 136, 178, null, 104, 90, 165, 15, 29, 19, 20, 21, 173, 159, 115, 25, 27, 32, 30, 31, 35, 194, 36, 38, 40, 39, 77, 33, 186, 46, 13, 3, 42, 152, 47];
+const CODS = [1, 4, 7, 5, 6, 2, 79, 22, 150, 9, 11, 57, 10, 56, 121, 865, 146, 12, 110, 37, 24, 34, 179, 136, 178, null, 104, 90, 165, 15, 29, 19, 20, 21, 173, 159, 115, 25, 27, 32, 30, 31, 35, 194, 36, 38, 40, 39, 77, 33, 186, 46, 13, 3, 42, 152, 47, 41];
+const UNS = {1:"CX", 2:"CX", 3:"CX", 4:"SC", 5:"SC", 6:"SC", 7:"CX", 9:"CX", 10:"SC", 11:"CX", 12:"CX", 13:"CX", 15:"CX", 19:"CX", 20:"CX", 21:"CX", 22:"CX", 24:"CX", 25:"CX", 27:"CX", 29:"UN", 30:"CX", 31:"CX", 32:"CX", 33:"BD", 34:"SC", 35:"CX", 36:"CX", 37:"SC", 38:"CX", 39:"CX", 40:"CX", 41:"CX", 42:"CX", 46:"CX", 47:"CX", 56:"SC", 57:"SC", 77:"PC", 79:"UN", 90:"CX", 104:"CX", 110:"SC", 115:"PT", 121:"SC", 136:"CX", 146:"UN", 150:"UN", 152:"CX", 159:"CX", 165:"SC", 173:"SC", 178:"CX", 179:"CX", 186:"CX", 194:"CX"}; /* unidade principal do ERP (dbo.Produtos), conferida em 31/12/2026 */
 function exportarExcel(){
   const dt=dataDia(diaSel), colL=n=>{let s="";n++;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26|0;}return s;};
   const xe=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
