@@ -113,6 +113,12 @@
   .cz .rq{width:100%;min-width:0;height:32px;box-sizing:border-box;border:1px solid var(--border-default);border-radius:6px;text-align:center;font:inherit;font-size:14px;font-weight:600;text-transform:none}
   .cz .ok{flex:none;width:38px;height:32px;border:0;border-radius:6px;background:#0E8F45;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
   .cz .i.cf .ok{background:#6B7785}
+  .cz .h .xs{margin-left:6px;border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:4px;font-size:15px;line-height:1;padding:1px 7px;cursor:pointer}
+  .cz .tg2{display:block;font-style:normal;font-size:9px;font-weight:600;letter-spacing:.04em;opacity:.85}
+  .nf{margin:14px auto 0;max-width:420px;padding:10px;border:1.5px dashed var(--border-default);border-radius:8px;background:#fff}
+  .nf .gsel{flex:none;width:84px;height:32px;border:1px solid var(--border-default);border-radius:6px;font:inherit;font-size:13px}
+  @media screen and (max-width:900px){.nf .gsel{height:44px;font-size:15px;width:96px}}
+  .nf .nft{font-size:13px;font-weight:600;margin-bottom:4px;color:var(--text-strong)}
   .cz .ex{padding:6px;border-top:1px dashed var(--border-default);background:var(--surface-sunken)}
   .cz .ex select{width:100%;height:32px;border:1px solid var(--border-default);border-radius:6px;font:inherit;font-size:12px}
   @media screen and (max-width:900px){
@@ -180,7 +186,7 @@
     table.pf td.tt{height:5mm!important;font-size:8px}
     table.pf td.leg{display:none}
     .czt{font-size:20px}
-    .cz .ac,.cz .ex{display:none!important}
+    .cz .ac,.cz .ex,.nf,.cz .xs{display:none!important}
     .cz .bl .i.cf,.cz .bl .i.dv{background:none}
     .cz .bl{break-inside:avoid}
   }
@@ -231,7 +237,7 @@
   <div class="rodape">
     <span id="dica"></span>
     A planilha troca sozinha para a semana seguinte (segunda, quarta e sexta) na sexta-feira.
-    &nbsp;·&nbsp;versão 31/12-D<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
+    &nbsp;·&nbsp;versão 31/12-F<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
   </div></div>
 </div>
 
@@ -464,12 +470,19 @@ function blocos(grupo){
     ORD.forEach(r=>{ const o=num(dados["q"+r+"_"+c]), cf=recD["c"+r+"_"+c]; if(o>0||cf!==undefined) it.push({r,c,o,cf:cf===undefined?null:num(cf),nome:PRODS[r]}); });
     if (it.length || (ehRec() && nomeCol(c))) out.push({c,nome:nomeCol(c)||("Coluna "+(c+1)),it});
   }
+  for(let n=0;n<10;n++){   /* fornecedores que não estavam no pedido (criados pelo Recebimento) */
+    const sv=recD["s"+n]; if (sv===undefined) continue;
+    const i0=sv.indexOf("|"); if (sv.slice(0,i0)!==grupo) continue;
+    const c=100+n, it=[];
+    ORD.forEach(r=>{ const cf=recD["c"+r+"_"+c]; if(cf!==undefined) it.push({r,c,o:0,cf:num(cf),nome:PRODS[r]}); });
+    out.push({c,n,nome:sv.slice(i0+1),it,novo:true});
+  }
   return out;
 }
 const fq2 = q => fmt(q,q%1?2:0);
 function itemCz(i){
   const k=i.r+"_"+i.c, q=i.cf!==null?i.cf:i.o, dif=i.cf!==null && i.cf!==i.o;
-  const tag = i.o===0 ? ' <em class="tg">EXTRA</em>' : (dif ? ' <em class="tg">pedido '+fq2(i.o)+'</em>' : "");
+  const tag = i.o===0 && i.c<100 ? ' <em class="tg">EXTRA</em>' : (dif ? ' <em class="tg">pedido '+fq2(i.o)+'</em>' : "");
   let h=`<div class="i${i.cf!==null?" cf":""}${dif?" dv":""}"><div class="tx">${esc(fq2(q)+" "+i.nome)}${tag}</div>`;
   if (ehRec()) h+=`<div class="ac"><input class="rq" inputmode="decimal" autocomplete="off" data-rc="${k}" value="${esc(recD["c"+k]===undefined?"":recD["c"+k])}" placeholder="${esc(fq2(i.o))}"><button type="button" class="ok" data-ok="${k}" title="${i.cf!==null?"Voltar ao pedido":"Confirmar"}">${i.cf!==null?"↺":"✓"}</button></div>`;
   return h+"</div>";
@@ -485,12 +498,14 @@ function pintarCz(){
   const tit = grupo==="fora" ? "COMPRA FORA — DIA "+br(dt) : "RECEBIMENTO FORNECEDORES — "+br(dt);
   let h=`<div class="czt">${tit}</div>`;
   if (!bl.length) h+='<div class="czv">Nenhum pedido lançado para este dia.</div>';
-  else h+=`<div class="cz ${grupo}">`+bl.map(b=>`<div class="bl"><div class="h">${esc(b.nome)}</div>`+b.it.map(itemCz).join("")+(ehRec()?extraCz(b):"")+'</div>').join("")+'</div>';
+  else h+=`<div class="cz ${grupo}">`+bl.map(b=>`<div class="bl"><div class="h">${esc(b.nome)}${ehRec()&&b.novo&&!b.it.length?` <button type="button" class="xs" data-xs="${b.n}" title="Remover fornecedor">×</button>`:""}${b.novo?' <em class="tg2">NÃO PEDIDO</em>':""}</div>`+b.it.map(itemCz).join("")+(ehRec()?extraCz(b):"")+'</div>').join("")+'</div>';
+  if (ehRec()) h+=`<div class="nf"><div class="nft">Chegou mercadoria de fornecedor que não está nos quadros?</div><div class="ac"><select class="gsel" data-nfg><option value="pedra" selected>Pedra</option><option value="fora">Fora</option></select><input class="rq" autocomplete="off" data-nfn placeholder="Nome do fornecedor"><button type="button" class="ok" data-nfb title="Criar quadro">+</button></div></div>`;
   $("#czArea").innerHTML=h;
 }
 /* ---------- conferência (perfil Recebimento) ---------- */
-function salvarRec(k,val){
-  const id="c"+k, dia=iso(dataDia(diaSel));
+function salvarRec(k,val){ salvarRecId("c"+k,val); }
+function salvarRecId(id,val){
+  const dia=iso(dataDia(diaSel));
   if (val===null||val==="") delete recD[id]; else recD[id]=String(val);
   lsSet("pfrec_"+dia,recD);
   if (!online()) { setStatus("Salvo neste aparelho"); return; }
@@ -502,12 +517,21 @@ function salvarRec(k,val){
 function ordRaw(k){ return String(dados["q"+k]??"").trim(); }
 document.addEventListener("click",e=>{
   if (!ehRec()) return;
+  const xs=e.target.closest&&e.target.closest("button.xs");
+  if (xs){ if (confirm("Remover este fornecedor?")){ salvarRecId("s"+xs.dataset.xs,null); pintarCz(); } return; }
   const ok=e.target.closest&&e.target.closest("button.ok"); if(!ok) return;
   if (ok.dataset.ok){
     const k=ok.dataset.ok, inp=document.querySelector(`input[data-rc="${k}"]`), v=(inp.value||"").trim(), cur=recD["c"+k];
     if (cur!==undefined && (v===""||v===cur)) salvarRec(k,null);
     else salvarRec(k, v || ordRaw(k));
     pintarCz();
+  } else if (ok.dataset.nfb!==undefined){
+    const inp=document.querySelector("input[data-nfn]"), nome=(inp.value||"").trim().replace(/\|/g,"");
+    if (!nome){ setStatus("Digite o nome do fornecedor"); return; }
+    let n=0; while(n<10 && recD["s"+n]!==undefined) n++;
+    if (n>=10){ setStatus("Limite de 10 fornecedores extras no dia"); return; }
+    const g=document.querySelector("select[data-nfg]").value==="fora"?"fora":"pedra";
+    salvarRecId("s"+n,g+"|"+nome); if (g!==(aba==="fora"?"fora":"pedra")){ aba=g; desenhar(); } else pintarCz();
   } else if (ok.dataset.exb){
     const c=ok.dataset.exb, sel=document.querySelector(`select[data-exs="${c}"]`), q=document.querySelector(`input[data-exq="${c}"]`);
     if (!sel.value || !(num(q.value)>0)) { setStatus("Escolha o produto e digite a quantidade"); return; }
