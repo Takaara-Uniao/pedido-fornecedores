@@ -115,6 +115,16 @@
   .cz .i.cf .ok{background:#6B7785}
   .cz .ex{padding:6px;border-top:1px dashed var(--border-default);background:var(--surface-sunken)}
   .cz .ex select{width:100%;height:32px;border:1px solid var(--border-default);border-radius:6px;font:inherit;font-size:12px}
+  @media screen and (max-width:900px){
+    .cz.pedra,.cz.fora{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+    .cz .bl .i{font-size:17px;padding:10px 10px}
+    .cz .rq{height:44px;font-size:18px}
+    .cz .ok{width:56px;height:44px;font-size:22px}
+    .cz .ex select{height:44px;font-size:15px}
+    .czt{font-size:17px!important;line-height:1.25}
+    .folha{padding:14px 10px}
+    #wrap>.folha{margin:10px 8px}
+  }
   .czt{font-size:22px;font-weight:700;text-align:center;color:var(--text-strong);margin:0 0 12px;letter-spacing:.03em}
   .czv{padding:40px;text-align:center;color:var(--text-muted);font-size:14px}
   body.vend .folha{min-width:0;width:min(720px,100%)}
@@ -221,7 +231,7 @@
   <div class="rodape">
     <span id="dica"></span>
     A planilha troca sozinha para a semana seguinte (segunda, quarta e sexta) na sexta-feira.
-    &nbsp;·&nbsp;versão 31/12-C<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
+    &nbsp;·&nbsp;versão 31/12-D<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
   </div></div>
 </div>
 
