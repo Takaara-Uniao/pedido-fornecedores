@@ -287,6 +287,8 @@ const lsSet = (k,v) => { try{localStorage.setItem(k,JSON.stringify(v))}catch(e){
 function setStatus(t){ $("#status").textContent = t; }
 const online = () => !!DB_URL;
 async function dbGet(path){ const r=await fetch(DB_URL+"/"+path+".json"); if(!r.ok) throw new Error(r.status); return r.json(); }
+let recOk=true;
+async function dbGetRec(dia){ try{ const r=await dbGet("rec/"+dia); recOk=true; return r; }catch(e){ recOk=false; return null; } }
 async function dbPut(path,val){ const r=await fetch(DB_URL+"/"+path+".json",{method:"PUT",body:JSON.stringify(val)}); if(!r.ok) throw new Error(r.status); }
 const timers = {};
 function salvar(id,val){
@@ -311,11 +313,11 @@ async function carregar(){
   if (online()){
     try{
       setStatus("Carregando…");
-      const [r,rr] = await Promise.all([dbGet("pf/"+dia),dbGet("rec/"+dia)]);
+      const [r,rr] = await Promise.all([dbGet("pf/"+dia),dbGetRec(dia)]);
       if (iso(dataDia(diaSel))!==dia) return;
       dados = filtro(r || {}); lsSet("pf_"+dia,dados);
-      recD = rr || {}; lsSet("pfrec_"+dia,recD);
-      desenhar(); setStatus("Sincronizado ✓");
+      if (recOk){ recD = rr || {}; lsSet("pfrec_"+dia,recD); }
+      desenhar(); setStatus(recOk?"Sincronizado ✓":"Pedido sincronizado – conferência sem acesso (liberar \"rec\" no Firebase)");
     }catch(e){ setStatus("Sem conexão – usando o que está salvo neste aparelho"); }
   } else setStatus("Salvo neste aparelho");
 }
@@ -323,11 +325,11 @@ async function atualizar(){
   if (!online() || document.hidden || !ROLE) return;
   const dia = iso(dataDia(diaSel));
   try{
-    const [rw,rr0] = await Promise.all([dbGet("pf/"+dia),dbGet("rec/"+dia)]);
+    const [rw,rr0] = await Promise.all([dbGet("pf/"+dia),dbGetRec(dia)]);
     const r = filtro(rw || {}), rr = rr0 || {};
     if (iso(dataDia(diaSel))!==dia) return;
-    for (const k of Object.keys(recD)) if (rr[k]===undefined && !recPend.has(k)) delete recD[k];
-    for (const k in rr) if (!recPend.has(k)) recD[k]=rr[k];
+    if (recOk) for (const k of Object.keys(recD)) if (rr[k]===undefined && !recPend.has(k)) delete recD[k];
+    if (recOk) for (const k in rr) if (!recPend.has(k)) recD[k]=rr[k];
     lsSet("pfrec_"+dia,recD);
     const ativo=document.activeElement;
     if (aba==="pedido"){
@@ -485,7 +487,7 @@ function salvarRec(k,val){
   recPend.add(id); setStatus("Salvando…");
   dbPut("rec/"+dia+"/"+id, recD[id]===undefined?null:recD[id])
     .then(()=>{ recPend.delete(id); setStatus("Salvo ✓ "+new Date().toLocaleTimeString("pt-BR").slice(0,5)); })
-    .catch(()=>{ recPend.delete(id); setStatus("Sem conexão – não foi salvo, tente de novo"); });
+    .catch(()=>{ recPend.delete(id); setStatus("Não salvou a conferência – o Firebase não liberou o caminho \"rec\""); });
 }
 function ordRaw(k){ return String(dados["q"+k]??"").trim(); }
 document.addEventListener("click",e=>{
