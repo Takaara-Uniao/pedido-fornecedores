@@ -106,6 +106,15 @@
   .cz .bl{border:1.5px solid var(--text-strong);background:#fff}
   .cz .bl .h{background:var(--green-700);color:#fff;font-weight:700;text-align:center;padding:6px 2px;font-size:14px;text-transform:uppercase}
   .cz .bl .i{font-size:15px;font-weight:700;padding:8px 6px;border-top:1px solid var(--border-default);text-transform:uppercase;color:var(--text-strong);line-height:1.15}
+  .cz .bl .i .tx{word-break:break-word}
+  .cz .bl .i.cf{background:#E1F4E8} .cz .bl .i.dv{background:#FFF3D6}
+  .cz .tg{font-style:normal;font-size:10px;font-weight:600;color:#8A5A00;text-transform:none;letter-spacing:0}
+  .cz .ac{display:flex;gap:4px;margin-top:6px}
+  .cz .rq{width:100%;min-width:0;height:32px;box-sizing:border-box;border:1px solid var(--border-default);border-radius:6px;text-align:center;font:inherit;font-size:14px;font-weight:600;text-transform:none}
+  .cz .ok{flex:none;width:38px;height:32px;border:0;border-radius:6px;background:#0E8F45;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+  .cz .i.cf .ok{background:#6B7785}
+  .cz .ex{padding:6px;border-top:1px dashed var(--border-default);background:var(--surface-sunken)}
+  .cz .ex select{width:100%;height:32px;border:1px solid var(--border-default);border-radius:6px;font:inherit;font-size:12px}
   .czt{font-size:22px;font-weight:700;text-align:center;color:var(--text-strong);margin:0 0 12px;letter-spacing:.03em}
   .czv{padding:40px;text-align:center;color:var(--text-muted);font-size:14px}
   body.vend .folha{min-width:0;width:min(720px,100%)}
@@ -161,6 +170,8 @@
     table.pf td.tt{height:5mm!important;font-size:8px}
     table.pf td.leg{display:none}
     .czt{font-size:20px}
+    .cz .ac,.cz .ex{display:none!important}
+    .cz .bl .i.cf,.cz .bl .i.dv{background:none}
     .cz .bl{break-inside:avoid}
   }
 </style>
@@ -210,7 +221,7 @@
   <div class="rodape">
     <span id="dica"></span>
     A planilha troca sozinha para a semana seguinte (segunda, quarta e sexta) na sexta-feira.
-    &nbsp;·&nbsp;versão 31/12-A<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
+    &nbsp;·&nbsp;versão 31/12-C<span id="spSenha">&nbsp;·&nbsp;<a id="lnkSenha">Gerar código de nova senha</a></span>
   </div></div>
 </div>
 
@@ -218,8 +229,9 @@
 /* =====================  CONFIGURAÇÃO  ===================== */
 // Usuários: cada senha (guardada como SHA-256) abre um perfil.
 //   tipo "admin" = responsável (vê e edita tudo);  tipo "comp" = comprador (vê e edita tudo, inclusive fornecedores);
+//   tipo "rec" = Recebimento (só os cartazes Compra na Pedra / Compra Fora, para conferir as quantidades);
 //   (o tipo "vend" existe no código mas não é usado neste site)
-const USUARIOS = [{"nome": "Responsável (admin)", "tipo": "admin", "h": "7ac5a0f5d03a818853f0d3d1387a7e2d189b39106109e99460c55c941e3e54cd"}, {"nome": "Comprador", "tipo": "comp", "h": "ec0067defca0dfda86cbc6944c3ffbc4d1b7bbfda61c1b0a613800a0ced893d8"}];
+const USUARIOS = [{"nome": "Responsável (admin)", "tipo": "admin", "h": "7ac5a0f5d03a818853f0d3d1387a7e2d189b39106109e99460c55c941e3e54cd"}, {"nome": "Comprador", "tipo": "comp", "h": "ec0067defca0dfda86cbc6944c3ffbc4d1b7bbfda61c1b0a613800a0ced893d8"}, {"nome": "Recebimento", "tipo": "rec", "h": "c0eebad14f3b8849caf295731a23f2842e97b595fe8ec2a0a2694e71df3f4467"}];
 let ROLE = null;
 const DB_URL = "https://planilha-takaara-default-rtdb.firebaseio.com";
 /* ========================================================== */
@@ -260,12 +272,15 @@ function diaInicial(){
   return w===3?1:w===4?1:0;
 }
 const ehVend = () => ROLE && ROLE.tipo==="vend";
+const ehRec = () => ROLE && ROLE.tipo==="rec";
 const nomeCol = c => (dados["n"+c]!==undefined ? dados["n"+c] : NOMES_PADRAO[c]);
 const GRUPO_PADRAO = NOMES_PADRAO.map((_,i)=> i>=12&&i<=15 ? "fora" : "pedra");
 const grupoCol = c => (dados["g"+c]!==undefined ? dados["g"+c] : GRUPO_PADRAO[c]);
 
 /* ---------- armazenamento ---------- */
 let dados = {};
+let recD = {};            /* conferência do recebimento: c{produto}_{coluna} = quantidade que chegou */
+const recPend = new Set();
 const pend = new Set();
 const lsGet = k => { try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null} };
 const lsSet = (k,v) => { try{localStorage.setItem(k,JSON.stringify(v))}catch(e){} };
@@ -291,13 +306,15 @@ const filtro = o => { if(!ehVend()) return o; const x={}, c=ROLE.col, re=new Reg
 async function carregar(){
   const dia = iso(dataDia(diaSel));
   dados = filtro(lsGet("pf_"+dia) || {});
+  recD = lsGet("pfrec_"+dia) || {};
   desenhar();
   if (online()){
     try{
       setStatus("Carregando…");
-      const r = await dbGet("pf/"+dia);
+      const [r,rr] = await Promise.all([dbGet("pf/"+dia),dbGet("rec/"+dia)]);
       if (iso(dataDia(diaSel))!==dia) return;
       dados = filtro(r || {}); lsSet("pf_"+dia,dados);
+      recD = rr || {}; lsSet("pfrec_"+dia,recD);
       desenhar(); setStatus("Sincronizado ✓");
     }catch(e){ setStatus("Sem conexão – usando o que está salvo neste aparelho"); }
   } else setStatus("Salvo neste aparelho");
@@ -306,8 +323,12 @@ async function atualizar(){
   if (!online() || document.hidden || !ROLE) return;
   const dia = iso(dataDia(diaSel));
   try{
-    const r = filtro(await dbGet("pf/"+dia) || {});
+    const [rw,rr0] = await Promise.all([dbGet("pf/"+dia),dbGet("rec/"+dia)]);
+    const r = filtro(rw || {}), rr = rr0 || {};
     if (iso(dataDia(diaSel))!==dia) return;
+    for (const k of Object.keys(recD)) if (rr[k]===undefined && !recPend.has(k)) delete recD[k];
+    for (const k in rr) if (!recPend.has(k)) recD[k]=rr[k];
+    lsSet("pfrec_"+dia,recD);
     const ativo=document.activeElement;
     if (aba==="pedido"){
       document.querySelectorAll("[data-id]").forEach(el=>{
@@ -319,7 +340,7 @@ async function atualizar(){
       for (const k of Object.keys(dados)) if (r[k]===undefined && !pend.has(k)) delete dados[k];
       Object.assign(dados,r);
       recalcular();
-    } else { Object.assign(dados,r); if(!pend.size) desenharCartaz(); }
+    } else { Object.assign(dados,r); const ae=document.activeElement; if(!pend.size && !recPend.size && !(ae && ae.closest && ae.closest("#czArea"))) desenharCartaz(); }
     lsSet("pf_"+dia,dados);
     setStatus("Sincronizado ✓ "+new Date().toLocaleTimeString("pt-BR").slice(0,5));
   }catch(e){ setStatus("Sem conexão"); }
@@ -335,7 +356,8 @@ function desenhar(){
   $("#dica").textContent = aba==="pedido"
     ? (staff ? "Preencha QTDE e PREÇO de cada coluna. Custo médio, Qtd total e Total geral calculam sozinhos. O nome de cada coluna e o destino (Pedra ou Fora) podem ser trocados em cada dia."
              : "Preencha a QTDE e o PREÇO dos seus produtos. O total calcula sozinho e tudo salva sozinho.")
-    : "Os cartazes são montados sozinhos a partir do que foi preenchido no Pedido Fornecedores.";
+    : (ehRec() ? "Confira cada item: toque em ✓ se a quantidade chegou certa. Se não chegou certa, digite a quantidade que chegou e toque em ✓. Para corrigir depois, mude o número ou toque em ↺ para voltar ao pedido. Produto que chegou e não estava no pedido: use \"+ produto extra\" no quadro do fornecedor."
+       : "Os cartazes são montados sozinhos a partir do que foi preenchido no Pedido Fornecedores. Itens conferidos pelo Recebimento aparecem em verde.");
   document.querySelectorAll(".dia").forEach((b,i)=>{ const d=dataDia(i); b.textContent = DIAS[i]+" "+pad(d.getDate())+"/"+pad(d.getMonth()+1); b.classList.toggle("on",i===diaSel); });
   const a=dataDia(0), z=dataDia(2);
   $("#semana").textContent = "Semana "+pad(a.getDate())+"/"+pad(a.getMonth()+1)+" a "+pad(z.getDate())+"/"+pad(z.getMonth()+1);
@@ -354,19 +376,19 @@ function desenharPedido(){
     });
     h+=`<tr><td class="tot">TOTAL</td><td class="tot" id="TQ"></td><td class="tot"></td><td class="tot" id="TV"></td></tr></table>`;
   } else {
-    h+='<table class="pf"><colgroup><col style="width:9%"><col style="width:2.2%"><col style="width:1.9%"><col style="width:3.2%"><col style="width:3%">'+'<col style="width:2.6%"><col style="width:2.1%">'.repeat(NC)+'</colgroup>';
+    h+='<table class="pf"><colgroup><col style="width:2.2%"><col style="width:9%"><col style="width:1.9%"><col style="width:3.2%"><col style="width:3%">'+'<col style="width:2.6%"><col style="width:2.1%">'.repeat(NC)+'</colgroup>';
     h+=`<tr><td colspan="${5+NC*2}" class="stit">${br(dt)} &nbsp;—&nbsp; UNIÃO DISTRIBUIDORA | TAKAARA &nbsp;—&nbsp; PEDIDO DE COMPRAS POR FORNECEDOR</td></tr>`;
-    h+='<tr class="h1"><th rowspan="3" class="s1">PRODUTO</th><th rowspan="3" class="s2">CÓD.</th><th rowspan="3" class="s3">UN.<br>PRINC.</th><th rowspan="3" class="s4">CUSTO<br>MÉDIO (R$)</th><th rowspan="3" class="s5">QTD<br>TOTAL</th>';
+    h+='<tr class="h1"><th rowspan="3" class="s1">CÓD.</th><th rowspan="3" class="s2">PRODUTO</th><th rowspan="3" class="s3">UN.<br>PRINC.</th><th rowspan="3" class="s4">CUSTO<br>MÉDIO (R$)</th><th rowspan="3" class="s5">QTD<br>TOTAL</th>';
     for(let c=0;c<NC;c++) h+=`<th class="nm" colspan="2"><input data-id="n${c}" placeholder="Coluna ${c+1}" autocomplete="off"></th>`;
     h+='</tr><tr class="h2">';
     for(let c=0;c<NC;c++) h+=`<th class="gr" colspan="2" id="gr${c}"><select data-id="g${c}" title="Para qual cartaz vão os pedidos desta coluna"><option value="pedra">Pedra</option><option value="fora">Fora</option></select></th>`;
     h+='</tr><tr class="h3">'+'<th>QTDE</th><th>PREÇO</th>'.repeat(NC)+'</tr>';
     ORD.forEach((r,k)=>{ const p=PRODS[r];
-      h+=`<tr class="${k%2?"":"z"}"><td class="pn s1">${esc(p)}</td><td class="cd s2">${CODS[r]??""}</td><td class="cd s3">${esc(UNS[CODS[r]]||"")}</td><td class="cm s4" id="cm${r}"></td><td class="qt s5" id="qt${r}"></td>`;
+      h+=`<tr class="${k%2?"":"z"}"><td class="cd s1">${CODS[r]??""}</td><td class="pn s2">${esc(p)}</td><td class="cd s3">${esc(UNS[CODS[r]]||"")}</td><td class="cm s4" id="cm${r}"></td><td class="qt s5" id="qt${r}"></td>`;
       for(let c=0;c<NC;c++) h+=`<td class="in"><input inputmode="decimal" data-id="q${r}_${c}" autocomplete="off"></td><td class="in"><input inputmode="decimal" data-id="p${r}_${c}" autocomplete="off"></td>`;
       h+='</tr>';
     });
-    h+='<tr><td class="tot s1">TOTAL GERAL</td><td class="tot s2"></td><td class="tot s3"></td><td class="tot s4" id="TGV"></td><td class="tot s5" id="TGQ"></td>';
+    h+='<tr><td class="tot s1"></td><td class="tot s2">TOTAL GERAL</td><td class="tot s3"></td><td class="tot s4" id="TGV"></td><td class="tot s5" id="TGQ"></td>';
     for(let c=0;c<NC;c++) h+=`<td class="tot" id="Tq${c}"></td><td class="tot" id="Tv${c}"></td>`;
     h+='</tr>';
     h+=`<tr><td colspan="${5+NC*2}" class="leg">LEGENDA: Em cada fornecedor, QTDE = quantidade e PREÇO = valor unitário. CUSTO MÉDIO = média ponderada de todos. TOTAL GERAL: no QTDE a soma das quantidades da coluna; no PREÇO o valor total da coluna (QTDE × PREÇO); no CUSTO MÉDIO o valor total geral.</td></tr>`;
@@ -427,10 +449,23 @@ function blocos(grupo){
   for(let c=0;c<NC;c++){
     if (grupoCol(c)!==grupo) continue;
     const it=[];
-    ORD.forEach(r=>{ const p=PRODS[r]; const q=num(dados["q"+r+"_"+c]); if(q>0) it.push(fmt(q,q%1?2:0)+" "+p); });
-    if (it.length) out.push({nome:nomeCol(c)||("Coluna "+(c+1)),it});
+    ORD.forEach(r=>{ const o=num(dados["q"+r+"_"+c]), cf=recD["c"+r+"_"+c]; if(o>0||cf!==undefined) it.push({r,c,o,cf:cf===undefined?null:num(cf),nome:PRODS[r]}); });
+    if (it.length || (ehRec() && nomeCol(c))) out.push({c,nome:nomeCol(c)||("Coluna "+(c+1)),it});
   }
   return out;
+}
+const fq2 = q => fmt(q,q%1?2:0);
+function itemCz(i){
+  const k=i.r+"_"+i.c, q=i.cf!==null?i.cf:i.o, dif=i.cf!==null && i.cf!==i.o;
+  const tag = i.o===0 ? ' <em class="tg">EXTRA</em>' : (dif ? ' <em class="tg">pedido '+fq2(i.o)+'</em>' : "");
+  let h=`<div class="i${i.cf!==null?" cf":""}${dif?" dv":""}"><div class="tx">${esc(fq2(q)+" "+i.nome)}${tag}</div>`;
+  if (ehRec()) h+=`<div class="ac"><input class="rq" inputmode="decimal" autocomplete="off" data-rc="${k}" value="${esc(recD["c"+k]===undefined?"":recD["c"+k])}" placeholder="${esc(fq2(i.o))}"><button type="button" class="ok" data-ok="${k}" title="${i.cf!==null?"Voltar ao pedido":"Confirmar"}">${i.cf!==null?"↺":"✓"}</button></div>`;
+  return h+"</div>";
+}
+function extraCz(b){
+  const tem=new Set(b.it.map(i=>i.r));
+  const ops=ORD.filter(r=>!tem.has(r)).map(r=>`<option value="${r}">${esc(PRODS[r])}</option>`).join("");
+  return `<div class="ex"><select data-exs="${b.c}"><option value="">+ produto extra…</option>${ops}</select><div class="ac"><input class="rq" inputmode="decimal" autocomplete="off" data-exq="${b.c}" placeholder="qtd"><button type="button" class="ok" data-exb="${b.c}" title="Adicionar">+</button></div></div>`;
 }
 function pintarCz(){
   const grupo = aba==="fora" ? "fora" : "pedra", dt=dataDia(diaSel);
@@ -438,9 +473,46 @@ function pintarCz(){
   const tit = grupo==="fora" ? "COMPRA FORA — DIA "+br(dt) : "RECEBIMENTO FORNECEDORES — "+br(dt);
   let h=`<div class="czt">${tit}</div>`;
   if (!bl.length) h+='<div class="czv">Nenhum pedido lançado para este dia.</div>';
-  else h+=`<div class="cz ${grupo}">`+bl.map(b=>`<div class="bl"><div class="h">${esc(b.nome)}</div>`+b.it.map(i=>`<div class="i">${esc(i)}</div>`).join("")+'</div>').join("")+'</div>';
+  else h+=`<div class="cz ${grupo}">`+bl.map(b=>`<div class="bl"><div class="h">${esc(b.nome)}</div>`+b.it.map(itemCz).join("")+(ehRec()?extraCz(b):"")+'</div>').join("")+'</div>';
   $("#czArea").innerHTML=h;
 }
+/* ---------- conferência (perfil Recebimento) ---------- */
+function salvarRec(k,val){
+  const id="c"+k, dia=iso(dataDia(diaSel));
+  if (val===null||val==="") delete recD[id]; else recD[id]=String(val);
+  lsSet("pfrec_"+dia,recD);
+  if (!online()) { setStatus("Salvo neste aparelho"); return; }
+  recPend.add(id); setStatus("Salvando…");
+  dbPut("rec/"+dia+"/"+id, recD[id]===undefined?null:recD[id])
+    .then(()=>{ recPend.delete(id); setStatus("Salvo ✓ "+new Date().toLocaleTimeString("pt-BR").slice(0,5)); })
+    .catch(()=>{ recPend.delete(id); setStatus("Sem conexão – não foi salvo, tente de novo"); });
+}
+function ordRaw(k){ return String(dados["q"+k]??"").trim(); }
+document.addEventListener("click",e=>{
+  if (!ehRec()) return;
+  const ok=e.target.closest&&e.target.closest("button.ok"); if(!ok) return;
+  if (ok.dataset.ok){
+    const k=ok.dataset.ok, inp=document.querySelector(`input[data-rc="${k}"]`), v=(inp.value||"").trim(), cur=recD["c"+k];
+    if (cur!==undefined && (v===""||v===cur)) salvarRec(k,null);
+    else salvarRec(k, v || ordRaw(k));
+    pintarCz();
+  } else if (ok.dataset.exb){
+    const c=ok.dataset.exb, sel=document.querySelector(`select[data-exs="${c}"]`), q=document.querySelector(`input[data-exq="${c}"]`);
+    if (!sel.value || !(num(q.value)>0)) { setStatus("Escolha o produto e digite a quantidade"); return; }
+    salvarRec(sel.value+"_"+c, q.value.trim()); pintarCz();
+  }
+});
+document.addEventListener("focusout",e=>{
+  if (!ehRec()) return;
+  const inp=e.target; if(!inp.matches||!inp.matches("input[data-rc]")) return;
+  if (e.relatedTarget && e.relatedTarget.matches && e.relatedTarget.matches("button.ok")) return;
+  const k=inp.dataset.rc, v=inp.value.trim(), cur=recD["c"+k];
+  if ((cur===undefined?"":cur)===v) return;
+  salvarRec(k, v===""?null:v); pintarCz();
+});
+document.addEventListener("keydown",e=>{
+  if (e.key==="Enter" && ehRec() && e.target.matches && e.target.matches("input[data-rc]")){ e.preventDefault(); e.target.blur(); }
+});
 function desenharCartaz(){
   if (ehVend()) { aba="pedido"; return desenhar(); }
   $("#conteudo").innerHTML=`<div id="czArea"></div>`;
@@ -575,6 +647,7 @@ function abrir(){
   $("#spSenha").style.display = ROLE.tipo==="admin" ? "" : "none";
   document.body.classList.toggle("vend", ROLE.tipo==="vend");
   if (ROLE.tipo==="vend") document.querySelectorAll(".aba.staff").forEach(b=>b.style.display="none");
+  if (ROLE.tipo==="rec"){ document.querySelectorAll('.aba[data-a="pedido"],#bXls').forEach(b=>b.style.display="none"); aba="pedra"; }
   diaSel=diaInicial(); carregar();
 }
 $("#fLogin").addEventListener("submit",async e=>{
